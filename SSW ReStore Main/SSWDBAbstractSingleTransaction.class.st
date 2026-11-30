@@ -284,10 +284,10 @@ SSWDBAbstractSingleTransaction >> includesProxy: anSSWDBProxy [
 		or: [self allReferencedObjects includes: anSSWDBProxy]
 ]
 
-{ #category : 'operations' }
+{ #category : 'testing' }
 SSWDBAbstractSingleTransaction >> isAlreadyDeleted: aDBProxy [
 
-	^(self deletedObjects includes: aDBProxy) or: [self deletedObjects includes: aDBProxy _proxiedObject]
+	^ self deletedObjects includes: aDBProxy
 ]
 
 { #category : 'testing' }
