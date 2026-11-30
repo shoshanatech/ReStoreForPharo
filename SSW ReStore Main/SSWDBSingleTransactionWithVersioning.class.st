@@ -17,8 +17,8 @@ Class {
 SSWDBSingleTransactionWithVersioning >> commitFailures [
 
 	"Return the actual objects (not proxies) which failed to commit"
-
-	^self proxyCommitFailures "Under write barrier, due to no pre-swap proxyCommitFailures contains actual objects"
+	
+	^self proxyCommitFailures collect: [ :proxy | proxy _proxiedObject]
 ]
 
 { #category : 'actions' }
@@ -28,7 +28,7 @@ SSWDBSingleTransactionWithVersioning >> commitTo: aDBConnection [
 	Use aDBConnection for database-level transaction (Txn) control.
 	Set commitFailures accordingly"
 	
-	| toCommit conflicts resolved failures |
+	| toCommit conflicts resolvedAny failures |
 
 	toCommit := self changedObjects. 
 
@@ -37,7 +37,7 @@ SSWDBSingleTransactionWithVersioning >> commitTo: aDBConnection [
 	self preCommit.
 	conflicts := toCommit reject: [ :proxyObj | proxyObj _commitChangesPhase1].
 	conflicts addAll: (toCommit reject: [ :proxyObj | proxyObj _commitChangesPhase2]).
-	resolved := OrderedCollection new.
+	resolvedAny := false.
 	failures := OrderedCollection new.
 
 	conflicts isEmpty ifFalse:
@@ -45,10 +45,10 @@ SSWDBSingleTransactionWithVersioning >> commitTo: aDBConnection [
 		conflicts do: 
 			[ :proxyObj | 
 			([proxyObj _resolveUpdateConflicts] on: Error do: [ :exc | exc return: false])
-				ifTrue: [resolved add: proxyObj]
-				ifFalse: [failures add: proxyObj _proxiedObject]]].	"Use the proxiedObject so we get the proxy after _swapReferences"
+				ifTrue: [resolvedAny := true]
+				ifFalse: [failures add: proxyObj]]].	"Under write barrier we do not unswap"
 
-	failures isEmpty and: [resolved isEmpty not]] whileTrue.
+	failures isEmpty and: [resolvedAny]] whileTrue.
 
 	self beginObjectCollection.
 	self proxyCommitFailures: failures.
@@ -105,8 +105,8 @@ SSWDBSingleTransactionWithVersioning >> refreshAndRollforward [
 	self ensureHasFailedCommit.
 
 	self proxyCommitFailures do: 
-		[ :obj |
-		(self activeProxiesMap at: obj) _refreshAndRollforward ifFalse: [self currentReferencedObjects remove: obj]]
+		[ :proxy |
+		proxy _refreshAndRollforward ifFalse: [self currentReferencedObjects remove: proxy]]
 ]
 
 { #category : 'actions' }
@@ -117,10 +117,8 @@ SSWDBSingleTransactionWithVersioning >> rollbackAndRefresh [
 	self ensureHasFailedCommit.
 	
 	failures := self proxyCommitFailures.
-	self currentReferencedObjects: self activeProxiesMap values. 
-	self activeProxiesMap: IdentityDictionary new.
-
+	
 	self rollback.
-
+	"It would make sense for this to be strictly equivalent to a #refreshAll:, and it definitely isn't! That forces a forget and recover--this is more like #lazyRefreshAll:, but in that case it should send #_lazyRefresh, no?"
 	failures do: [ :each | each _forgetProxiedObject]
 ]
