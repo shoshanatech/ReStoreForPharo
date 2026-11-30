@@ -88,7 +88,7 @@ Object >> _ensureActiveIn: anSSWReStore [
 Object >> _ensurePersistentIn: anSSWReStore [
 
 	"Ensure that the receiver is persistent in the given ReStore.
-	When received by a non-proxy object, the receiver is either non-persistent (store it) or already in the current transaction (ensure it is active, otherwise do nothing)"
+	When received by a non-proxy object, if the receiver has a proxy then it is persistent, otherwise store it."
 
 	(self isValidForPersistence or: [(self _dbProxyIn: anSSWReStore ifNone: [nil]) notNil]) ifFalse: [self storeInAnsweringProxy: anSSWReStore]
 ]
