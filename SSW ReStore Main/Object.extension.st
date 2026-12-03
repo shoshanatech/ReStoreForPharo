@@ -208,7 +208,7 @@ Object >> _refreshWithContentsIfUpdated [
 Object >> _rollbackIn: aReStore [
 
 	"Previously only be sent when all proxied objects have been swapped out to their proxy,
-	Under write-barrier system the receiver may be active (swapped) but not active (dirty) in the current transaction"
+	Under write-barrier system the receiver may be swapped but not active (dirty) in the current transaction"
 
 	aReStore ensureIsActiveInCurrentTransaction: self
 ]
