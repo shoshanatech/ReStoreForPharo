@@ -72,12 +72,6 @@ SSWDBProxy >> __referenced [
 ]
 
 { #category : 'actions-internal' }
-SSWDBProxy >> _abandonChanges [
-
-	self _isPersistent ifTrue: [self _unswap]
-]
-
-{ #category : 'actions-internal' }
 SSWDBProxy >> _armWriteBarrier [
 
 	proxiedObject isNil ifFalse: [proxiedObject isDBImmutable: true proxy: self]
