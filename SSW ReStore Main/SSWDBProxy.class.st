@@ -388,11 +388,23 @@ SSWDBProxy >> _postCommitChanges [
 ]
 
 { #category : 'actions-internal' }
+SSWDBProxy >> _postSwap [
+
+	self _reStore addToTransaction: self
+]
+
+{ #category : 'actions-internal' }
 SSWDBProxy >> _postSwapReferences [
 
 	"Carry out any tidying up actions required after a _swapReferences"
 
 	^self
+]
+
+{ #category : 'actions-internal' }
+SSWDBProxy >> _postUnswap [
+
+	self _reStore removeFromTransaction: self
 ]
 
 { #category : 'actions-internal' }
@@ -678,9 +690,11 @@ SSWDBProxy >> _setUnswapped [
 { #category : 'actions-internal' }
 SSWDBProxy >> _swap [
 
-	^self
-		_preSwap;
-		_swapReferences
+	| me |
+	self _preSwap.
+	me := self _swapReferences.
+	me _postSwap.
+	^ me
 ]
 
 { #category : 'actions-internal' }
@@ -748,9 +762,11 @@ SSWDBProxy >> _unstore [
 { #category : 'actions-internal' }
 SSWDBProxy >> _unswap [
 
-	^self 
-		_preUnswap;
-		_swapReferences
+	| me |
+	self _preUnswap.
+	me := self _swapReferences.
+	me _postUnswap.
+	^ me
 ]
 
 { #category : 'forwarding' }

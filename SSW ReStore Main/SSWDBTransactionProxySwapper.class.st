@@ -35,7 +35,7 @@ SSWDBTransactionProxySwapper >> _swap [
 
 	self
 		swapAllWhere: [ :proxy | proxy _preSwap. true ]
-		postAction: [ :proxy | proxy _reStore addToTransaction: proxy ].
+		postAction: [ :proxy | proxy _postSwap ].
 ]
 
 { #category : 'operations' }
