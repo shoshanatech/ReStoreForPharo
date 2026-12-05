@@ -13,53 +13,40 @@ Object >> dbImmutabilityHandler: anObject [
 ]
 
 { #category : '*SSW ReStore Write Barrier' }
-Object >> isDBImmutable: aBoolean [
-
-	self isImmutable: aBoolean
-]
-
-{ #category : '*SSW ReStore Write Barrier' }
 Object >> isDBImmutable: aBoolean proxy: aDBProxy [
 
-	self isDBImmutable: aBoolean.
+	self isImmutable: aBoolean.
 
-	(aDBProxy _reStore tableForClass: self class) ifNotNil: 
-		[ :table || nestedObjects |
+	(aDBProxy _reStore tableForClass: self class) ifNotNil: [ :table |
+		| nestedObjects |
 		nestedObjects := IdentitySet new.
-		table dataFields do: 
-			[ :each | 
-			each accessor isInlined 
-				ifTrue: [nestedObjects add: (each accessor shallowValueIn: self)]
-				ifFalse: [(each targetClass isPersistentBaseClass not and: [each targetClass isDirectlyPersisted]) ifTrue: [nestedObjects add: (each accessor valueIn: self)]]].
-		nestedObjects do:
-			[ :inlinedObj | 
-			inlinedObj ifNotNil: 
-				[ inlinedObj
-					isDBImmutable: aBoolean proxy: aDBProxy;
-					dbImmutabilityHandler: self]]]
-]
-
-{ #category : '*SSW ReStore Write Barrier' }
-Object >> makeMutableAndAddToTransaction [
-
-	self isImmutable ifTrue: 
-		[(self _dbProxyIfNone: [nil]) 
-		ifNil: 
-			[self dbImmutabilityHandler ifNotNil: [ :handler | handler makeMutableAndAddToTransaction].
-			self isDBImmutable: false]
-		ifNotNil: 
-			[ :proxy | 
-			proxy _reStore transactionCritical: 
-				[self isImmutable ifTrue: 
-					[self isDBImmutable: false.
-					proxy _reStore markProxyDirty: proxy]]]]
+		table dataFields do: [ :each |
+			each accessor isInlined ifTrue: [
+				nestedObjects add: (each accessor shallowValueIn: self) ].
+			each targetClass isMutableDirectlyPersistedNonBaseClass ifTrue: [
+				nestedObjects add: (each accessor valueIn: self) ] ].
+		nestedObjects do: [ :inlinedObj |
+			inlinedObj ifNotNil: [ "The inlined object is of a class that may have its own table,
+				but *this* one is not actually stored that way, does not have a proxy,
+				and its fields are all reflected in our table. So, if we send
+				#isDBImmutable:proxy: to it, it will redo all the work we just did."
+				inlinedObj
+					isImmutable: aBoolean;
+					dbImmutabilityHandler: aDBProxy ] ] ]
 ]
 
 { #category : '*SSW ReStore Write Barrier' }
 Object >> modificationForbiddenFor: selector index: index value: value [
 
-	self makeMutableAndAddToTransaction.
-	^self perform: selector withArguments: { index. value }
+	^ (self _dbProxyIfNone: [ self dbImmutabilityHandler ])
+		  ifNil: [
+		  super modificationForbiddenFor: selector index: index value: value ]
+		  ifNotNil: [ :proxy |
+			  proxy _reStore transactionCritical: [
+				  proxy _reStore markProxyDirty: proxy ].
+			  self perform: selector withArguments: {
+					  index.
+					  value } ]
 ]
 
 { #category : '*SSW ReStore Write Barrier' }

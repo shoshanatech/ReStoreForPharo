@@ -26,8 +26,10 @@ SSWDBAbstractSingleTransaction >> abandon [
 	currentReferencedObjects do: 
 		[ :proxy | 
 		proxy _isPersistent 
-			ifTrue: [proxy _armWriteBarrier]
-			ifFalse: [activeProxiesMap removeKey: proxy _proxiedObject]].
+			ifTrue: ["As #addProxy:, but we know it's already in the map."
+				proxy _armWriteBarrier: true]
+			ifFalse: ["As #removeProxy:, but we must not modify currentReferencedObjects while iterating."
+				self activeProxiesMap removeKey: proxy _proxiedObject]].
 	
 	self endObjectCollection
 ]
@@ -64,7 +66,7 @@ SSWDBAbstractSingleTransaction >> addProxy: aDBProxy [
 
 	aDBProxy _isDirty 
 		ifTrue: [self currentReferencedObjects add: aDBProxy]
-		ifFalse: [aDBProxy _armWriteBarrier]
+		ifFalse: [aDBProxy _armWriteBarrier: true]
 ]
 
 { #category : 'accessing' }
@@ -268,7 +270,9 @@ SSWDBAbstractSingleTransaction >> ensureIsActive: anObject [
 	"Ensure anObject is currently active (i.e.is in the currentReferencedObjects set) if it is already present in this transaction.
 	Return whether anObject exists in this transaction"
 
-	^(self activeProxiesMap at: anObject ifPresent: [ :proxy | self currentReferencedObjects add: proxy]) notNil
+	"Should be able to be combined with/replaced by #_ensureActiveIn:"
+	
+	^(self activeProxiesMap at: anObject ifPresent: [ :proxy | self markProxyDirty: proxy]) notNil
 ]
 
 { #category : 'testing' }
@@ -294,6 +298,17 @@ SSWDBAbstractSingleTransaction >> isAlreadyDeleted: aDBProxy [
 SSWDBAbstractSingleTransaction >> isEmpty [
 
 	^self activeProxiesMap isEmpty
+]
+
+{ #category : 'operations' }
+SSWDBAbstractSingleTransaction >> markProxyDirty: aDBProxy [
+
+	"Add aDBProxy to the collection of potentially-changed objects.
+	ASSERT: aDBProxy is swapped, wearing the back-face identity of the pair."
+
+	aDBProxy _setDirty.
+	self currentReferencedObjects add: aDBProxy.
+	aDBProxy _armWriteBarrier: false.
 ]
 
 { #category : 'evaluating' }
@@ -380,21 +395,23 @@ SSWDBAbstractSingleTransaction >> proxyForObject: anObject ifNone: aBlock [
 
 { #category : 'operations' }
 SSWDBAbstractSingleTransaction >> removeProxy: aDBProxy [
-
 	"Remove aDBProxy from the collections of potentially-changed objects"
 
+	| frontFace backFace |
 	aDBProxy _isSwapped
-	ifTrue: 
-		["The standard though unusual case of an object being stored and unstored in one transaction. In this case we also need to remove any allocated ID"
-		aDBProxy _isNew ifTrue: [self allocatedIDs at: aDBProxy _tableRecord ifPresent: [ :allocIDs | allocIDs removeAllSuchThat: [ :each | each object == aDBProxy _proxiedObject]]].
-		self currentReferencedObjects remove: aDBProxy ifAbsent: [].
-		self allReferencedObjects ifNotNil: [ :all | all remove: aDBProxy ifAbsent: []]. "May be empty"
-		self activeProxiesMap removeKey: aDBProxy _proxiedObject ifAbsent: []]
-	ifFalse: 
-		["aDBProxy has been unswapped after earlier being swapped into this transaction, hence the receiver now contains the proxied object in place of the proxy and vice versa"
-		self currentReferencedObjects remove: aDBProxy _proxiedObject ifAbsent: [].
-		self allReferencedObjects ifNotNil: [ :all | all remove: aDBProxy _proxiedObject ifAbsent: []]. "May be empty"
-		self activeProxiesMap removeKey: aDBProxy ifAbsent: []]
+		ifTrue: [ "The standard though unusual case of an object being stored and unstored in one transaction. In this case we also need to remove any allocated ID. Note that this can only happen for an object proxy, not a collection proxy, because collections cannot be sent #storeIn:, so it's okay that a collection proxy would not understand #_isNew."
+			aDBProxy _isNew ifTrue: [self allocatedIDs at: aDBProxy _tableRecord ifPresent: [ :allocIDs | allocIDs removeAllSuchThat: [ :each | each object == aDBProxy _proxiedObject]]].
+			frontFace := aDBProxy _proxiedObject.
+			backFace := aDBProxy ]
+		ifFalse: [
+			frontFace := aDBProxy.
+			backFace := aDBProxy _proxiedObject ].
+	"We mirror #addProxy:--disarm the write barrier"
+	aDBProxy _armWriteBarrier: false.
+	self currentReferencedObjects remove: backFace ifAbsent: [  ].
+	self allReferencedObjects ifNotNil: [ :all |
+		all remove: backFace ifAbsent: [  ] ]. "May be empty"
+	self activeProxiesMap removeKey: frontFace ifAbsent: [  ]
 ]
 
 { #category : 'initializing' }

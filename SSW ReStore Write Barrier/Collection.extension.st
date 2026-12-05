@@ -2,17 +2,14 @@ Extension { #name : 'Collection' }
 
 { #category : '*SSW ReStore Write Barrier' }
 Collection >> isDBImmutable: aBoolean proxy: aDBProxy [
-	
-	| cls |
+	self isImmutable: aBoolean.
 
-	self isDBImmutable: aBoolean.
-
-	(self isEmpty not and: [(cls := self anyOne class) isPersistentBaseClass not and: [cls isDirectlyPersisted]]) ifTrue:
+	aDBProxy _collectionSpec targetClass isMutableDirectlyPersistedNonBaseClass ifTrue:
 		[self do:
 			[ :objOrNil | 
 			objOrNil ifNotNil: 
 				[ :obj |
 				obj 
-					isDBImmutable: aBoolean;
-					dbImmutabilityHandler: self]]]
+					isImmutable: aBoolean;
+					dbImmutabilityHandler: aDBProxy]]]
 ]

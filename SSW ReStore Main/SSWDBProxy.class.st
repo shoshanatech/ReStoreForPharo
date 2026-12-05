@@ -68,14 +68,13 @@ SSWDBProxy >> __proxiedObject: anObject [
 { #category : 'actions-internal' }
 SSWDBProxy >> __referenced [
 
-	self _setDirty.
-	reStore addToTransaction: self
+	reStore markProxyDirty: self
 ]
 
 { #category : 'actions-internal' }
-SSWDBProxy >> _armWriteBarrier [
+SSWDBProxy >> _armWriteBarrier: armedBoolean [
 
-	proxiedObject isNil ifFalse: [proxiedObject isDBImmutable: true proxy: self]
+	proxiedObject isNil ifFalse: [proxiedObject isDBImmutable: armedBoolean proxy: self]
 ]
 
 { #category : 'accessing' }
@@ -274,9 +273,10 @@ SSWDBProxy >> _forceRefreshWithContents [
 { #category : 'actions-internal' }
 SSWDBProxy >> _forgetProxiedObject [
 
-	"Dispose of the reference to the receiver's proxiedObject"
-
-	reStore removeProxiedObjectFromTransaction: proxiedObject.
+	"Dispose of the reference to the receiver's proxiedObject.
+	ASSERT: The receiver is unswapped and should already have been
+	removed from the transactions/activeProxiesMap (see #_unswap)."
+	
 	proxiedObject := nil
 ]
 

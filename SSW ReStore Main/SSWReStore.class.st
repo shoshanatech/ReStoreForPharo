@@ -302,6 +302,7 @@ SSWReStore >> addClasses: aCollection [
 { #category : 'proxy manipulation' }
 SSWReStore >> addToTransaction: anSSWDBProxy [
 
+	self transaction isNil ifTrue: [ self beginDumbTransaction ]. 
 	self transaction addProxy: anSSWDBProxy
 ]
 
@@ -1383,8 +1384,7 @@ SSWReStore >> leaveDebugMode [
 { #category : 'proxy manipulation' }
 SSWReStore >> markProxyDirty: aDBProxy [
 
-	aDBProxy _setDirty.
-	self transaction currentReferencedObjects add: aDBProxy
+	self transaction markProxyDirty: aDBProxy.
 ]
 
 { #category : 'connection' }

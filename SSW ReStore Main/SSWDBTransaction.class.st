@@ -79,6 +79,14 @@ SSWDBTransaction >> isDumb [
 	^false
 ]
 
+{ #category : 'proxy tracking' }
+SSWDBTransaction >> markProxyDirty: aDBProxy [
+	"Add aDBProxy to the collection of potentially-changed objects.
+	ASSERT: aDBProxy is swapped, wearing the back-face identity of the pair."
+
+	self subclassResponsibility
+]
+
 { #category : 'evaluating' }
 SSWDBTransaction >> ownerTransaction [
 
