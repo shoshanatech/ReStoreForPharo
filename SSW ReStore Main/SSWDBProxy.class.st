@@ -698,10 +698,7 @@ SSWDBProxy >> _swapProxy: aDBProxy [
 	"Private - SSWDBProxySwapper behavior implemented here for efficiency.
 	ASSERT: aDBProxy == self"
 
-	| proxyReStore |
-
-	proxyReStore := reStore.
-	proxyReStore addToTransaction: self _swap
+	^self _swap
 ]
 
 { #category : 'actions-internal' }
