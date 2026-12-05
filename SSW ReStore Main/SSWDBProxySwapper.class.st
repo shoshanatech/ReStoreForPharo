@@ -162,18 +162,20 @@ SSWDBProxySwapper >> swapAll: aCollection [
 { #category : 'helpers' }
 SSWDBProxySwapper >> swapAllWhere: preBlock postAction: postBlock [
 
-	| swapProxies swapObjects immutables |
+	| swapProxies swapObjects |
 
 	swapProxies := OrderedCollection new: proxies size.
 	swapObjects := swapProxies copy.
-	immutables := swapProxies copy.
 
 	proxies with: objects do: [ :proxy :object |
 		(preBlock value: proxy) ifTrue: [
 			proxy _preSwapReferences.
+			"Clear any immutability on the proxiedObject in order to swap.
+			This will either be cleared anyway after unswap, or set after swap,
+			so do the minimum to allow the actual swap operation to proceed."
+			object isImmutable: false.
 			swapProxies add: proxy.
-			swapObjects add: object.
-			object isImmutable ifTrue: [ object isImmutable: false. immutables add: object ]. ] ].
+			swapObjects add: object ] ].
 
 	swapProxies asArray elementsExchangeIdentityWith: swapObjects asArray.
 
@@ -183,9 +185,7 @@ SSWDBProxySwapper >> swapAllWhere: preBlock postAction: postBlock [
 			proxy
 				_setProxiedObject: object;
 				_postSwapReferences.
-			postBlock value: proxy ].
-		
-	immutables do: [  :each | each _proxiedObject isImmutable: true ]
+			postBlock value: proxy ]
 ]
 
 { #category : 'operations' }

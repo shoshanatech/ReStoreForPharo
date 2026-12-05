@@ -715,14 +715,12 @@ SSWDBProxy >> _swapReferences [
 	"Set up 'me' and 'him' so that they will be correct after the swap"
 	me := proxiedObject.
 	him := self.
-
-	proxiedObject isImmutable 
-	ifTrue: 
-		[proxiedObject isImmutable: false.
-		 proxiedObject become: self.
-		him isImmutable: true ]
-	ifFalse: 
-		[ proxiedObject become: self].
+	
+	"Clear any immutability on the proxiedObject in order to swap.
+	This will either be cleared anyway after unswap, or set after swap,
+	so do the minimum to allow the actual swap operation to proceed."
+	proxiedObject isImmutable: false.
+	proxiedObject become: self.
 
 	me _setProxiedObject: him.
 	me _postSwapReferences.
