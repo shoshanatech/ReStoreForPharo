@@ -116,7 +116,8 @@ SSWDBSingleTransactionWithVersioning >> rollbackAndRefresh [
 
 	self ensureHasFailedCommit.
 	
-	failures := self proxyCommitFailures.
+	"Rollback will unswap proxies, so retrieve the objects"
+	failures := self commitFailures.
 	
 	self rollback.
 	"It would make sense for this to be strictly equivalent to a #refreshAll:, and it definitely isn't! That forces a forget and recover--this is more like #lazyRefreshAll:, but in that case it should send #_lazyRefresh, no?"
