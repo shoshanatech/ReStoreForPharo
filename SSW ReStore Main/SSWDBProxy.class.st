@@ -640,7 +640,7 @@ SSWDBProxy >> _setNewNonPersistent [
 
 	"Initialize the receiver as a new non-persistent object"
 
-	flags := (flags maskClear: IsPersistentMask) maskSet: IsSwappedMask
+	flags := (flags maskClear: IsPersistentMask) maskSet: (IsSwappedMask bitOr: IsDirtyMask)
 ]
 
 { #category : 'actions-internal' }

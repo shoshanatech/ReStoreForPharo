@@ -682,6 +682,7 @@ SSWReStore >> createProxyForNewObject: anObject [
 		proxy _id: id].
 
 	proxy _intern.
+	self addToTransaction: proxy.
 
 	^proxy
 ]
