@@ -331,9 +331,9 @@ SSWDBObjectProxy >> _postCommitChanges [
 	ifTrue:
 		[self _isDeleted
 			ifTrue: [self _postCommitUnstore]
-			ifFalse: [self _postCommitUpdates. reStore addToTransaction: self]]
+			ifFalse: [self _postCommitUpdates]]
 	ifFalse:
-		[self _postCommitStore. reStore addToTransaction: self]
+		[self _postCommitStore]
 ]
 
 { #category : 'actions-internal' }

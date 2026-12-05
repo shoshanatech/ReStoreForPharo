@@ -13,6 +13,7 @@ Class {
 	],
 	#classVars : [
 		'IsDeletedMask',
+		'IsDirtyMask',
 		'IsPersistentMask',
 		'IsSwappedMask'
 	],

@@ -81,7 +81,6 @@ SSWDBOwnedCollectionProxy >> _postCommitChanges [
 	super _postCommitChanges.
 
 	self 
-		_clearDirty;
 		_setPersistent;
 		_acquireCopyCollection
 ]

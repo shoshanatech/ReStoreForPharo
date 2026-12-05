@@ -49,19 +49,19 @@ SSWReStore class >> activeReStores [
 ]
 
 { #category : 'accessing' }
-SSWReStore class >> affiliateFor: anObject [
-
-	"Return the ReStore instance affiliated with anObject, or nil if none"
-
-	^self activeReStores detect: [ :each | each isAffiliatedWith: anObject] ifNone: [nil]
-]
-
-{ #category : 'accessing' }
 SSWReStore class >> affiliatedDefault [
 
 	"Private - Return the ReStore instance affiliated with the current state of the system (as determined by the affiliations themselves)"
 
 	^self activeReStores detect: [ :each | each hasActiveAffiliation] ifNone: [nil]
+]
+
+{ #category : 'accessing' }
+SSWReStore class >> affiliateFor: anObject [
+
+	"Return the ReStore instance affiliated with anObject, or nil if none"
+
+	^self activeReStores detect: [ :each | each isAffiliatedWith: anObject] ifNone: [nil]
 ]
 
 { #category : 'events' }

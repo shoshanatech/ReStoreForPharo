@@ -35,7 +35,7 @@ SSWReStoreProxySwapperTest >> assertIsSwapped: anObject [
 	| proxy |
 
 	self deny: anObject isDBProxy.
-	self assert: (reStore transaction includesProxiedObject: anObject).
+	self assert: (reStore transaction activeProxiesMap includesKey: anObject).
 	self shouldnt: [proxy := anObject _dbProxyIn: reStore] raise: Error.
 	self assert: proxy _isSwapped
 ]
